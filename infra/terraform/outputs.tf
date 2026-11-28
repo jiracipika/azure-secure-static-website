@@ -18,6 +18,11 @@ output "custom_domain_fqdn" {
   value       = one(module.frontdoor[*].custom_domain_fqdn)
 }
 
+output "custom_domain_apex_fqdn" {
+  description = "Zone apex hostname when apex serving is enabled; null otherwise."
+  value       = one(module.frontdoor[*].custom_domain_apex_fqdn)
+}
+
 output "dns_zone_name_servers" {
   description = "Name servers for delegating dns_zone_name; null unless a dns_zone_name is set and deploy_enabled is true."
   value       = one(module.frontdoor[*].dns_zone_name_servers)

@@ -23,6 +23,12 @@ variable "frontdoor_endpoint_fqdn" {
   type        = string
 }
 
+variable "enable_apex" {
+  description = "Also serve the zone apex (root domain): ALIAS A-record to the Front Door profile + apex custom domain with managed TLS. Requires the zone to be delegated to this Azure DNS zone."
+  type        = bool
+  default     = false
+}
+
 variable "tags" {
   type    = map(string)
   default = {}

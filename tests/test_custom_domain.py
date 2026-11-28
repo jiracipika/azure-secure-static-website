@@ -2,7 +2,7 @@
 
 Regex-based on purpose: `terraform fmt` realigns whitespace, so exact-string
 assertions rot. Each test pins one control of the custom-domain milestone
-(Azure DNS zone + Front Door custom domain + managed TLS).
+(Azure DNS zone + Front Door custom domain + managed TLS + optional apex).
 
 Wiring note: modules/custom_domain is called NESTED from frontdoor_premium.
 A root-level two-way wiring (route <- custom domain <- frontdoor outputs) is
@@ -90,7 +90,7 @@ class RouteAssociation(unittest.TestCase):
     def test_route_accepts_custom_domain_ids(self):
         self.assertRegex(
             read("modules/frontdoor_premium/main.tf"),
-            r"cdn_frontdoor_custom_domain_ids\s*=\s*one\(module\.custom_domain\[\*\]\.custom_domain_id\)",
+            r"cdn_frontdoor_custom_domain_ids\s*=\s*one\(module\.custom_domain\[\*\]\.custom_domain_ids\)",
         )
 
     def test_custom_domain_is_nested_module_call(self):
@@ -127,6 +127,85 @@ class RouteAssociation(unittest.TestCase):
         self.assertNotRegex(
             read("main.tf"),
             r'module\s+"custom_domain"',
+        )
+
+
+class ApexSupport(unittest.TestCase):
+    """Optional zone-apex serving: ALIAS A-record + apex custom domain."""
+
+    def setUp(self):
+        self.src = read("modules/custom_domain/main.tf")
+
+    def test_apex_uses_alias_a_record(self):
+        self.assertRegex(
+            self.src,
+            re.compile(
+                r'resource\s+"azurerm_dns_a_record"\s+"apex"[^}]*'
+                r'target_resource_id\s*=\s*var\.frontdoor_profile_id',
+                DOTALL,
+            ),
+        )
+
+    def test_apex_a_record_at_zone_root(self):
+        self.assertRegex(
+            self.src,
+            re.compile(
+                r'resource\s+"azurerm_dns_a_record"\s+"apex"[^}]*name\s*=\s*"@"',
+                DOTALL,
+            ),
+        )
+
+    def test_apex_resources_gated_on_flag(self):
+        # a_record + custom domain; the TXT for_each uses a different pattern.
+        self.assertEqual(
+            len(re.findall(r"var\.enable_apex\s*\?\s*1\s*:\s*0", self.src)), 2
+        )
+
+    def test_apex_custom_domain_hosts_zone_root(self):
+        self.assertRegex(
+            self.src,
+            re.compile(
+                r'azurerm_cdn_frontdoor_custom_domain"\s+"apex"[^}]*'
+                r"host_name\s*=\s*var\.dns_zone_name",
+                DOTALL,
+            ),
+        )
+
+    def test_txt_set_carries_both_tokens(self):
+        self.assertRegex(
+            self.src,
+            re.compile(
+                r'dynamic\s+"record".*?for_each\s*=\s*var\.enable_apex\s*\?\s*\[1\]\s*:\s*\[\].*?'
+                r"azurerm_cdn_frontdoor_custom_domain\.apex\[0\]\.validation_token",
+                DOTALL,
+            ),
+        )
+
+    def test_output_compacts_both_ids(self):
+        self.assertRegex(
+            read("modules/custom_domain/outputs.tf"),
+            re.compile(
+                r'output\s+"custom_domain_ids".*?compact\(\[.*?'
+                r"azurerm_cdn_frontdoor_custom_domain\.this\.id.*?"
+                r"one\(azurerm_cdn_frontdoor_custom_domain\.apex\[\*\]\.id\)",
+                DOTALL,
+            ),
+        )
+
+    def test_root_passes_apex_flag(self):
+        self.assertRegex(
+            read("main.tf"),
+            re.compile(
+                r'module\s+"frontdoor"\s*\{[^}]*'
+                r"custom_domain_apex_enabled\s*=\s*var\.custom_domain_apex_enabled",
+                DOTALL,
+            ),
+        )
+
+    def test_apex_disabled_by_default(self):
+        self.assertRegex(
+            read("variables.tf"),
+            r'"custom_domain_apex_enabled"\s*\{[^}]*default\s*=\s*false',
         )
 
 

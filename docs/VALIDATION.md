@@ -89,3 +89,31 @@ Also added: `examples/workflows/deploy-manual.yml.example` — inert
 `.github/workflows/` without owner approval; pinned by tests). Deployment
 status: still NOT DEPLOYED; gated by `deploy_enabled=false` AND empty-string
 `dns_zone_name`.
+
+## 2026-11-28T14:05Z — milestone: zone-apex serving (weekly automation run)
+
+| Command | Result | Evidence |
+|---|---|---|
+| `python3 -m unittest discover -s tests` | **PASS** | `Ran 66 tests ... OK` (58 before + 8 new in `ApexSupport`) |
+| `terraform -chdir=infra/terraform fmt -check -recursive` | **PASS** | exit 0 (`FMT_OK`) |
+| `terraform -chdir=infra/terraform init -backend=false -input=false` | **PASS** | no changes needed |
+| `terraform -chdir=infra/terraform validate` | **PASS** | `Success! The configuration is valid.` — no warnings |
+
+### Notes and labeled unknowns (no failures this run — first-pass green)
+
+1. `azurerm_dns_a_record.target_resource_id` verified optional in the
+   4.81.0 provider schema (offline dump) — the ALIAS mechanism. **Guessed:**
+   the alias target for a Front Door apex is the AFD *profile* id (per the
+   Azure portal apex flow); the schema cannot confirm the expected target
+   type, so this is labeled in the module for first-deployment verification.
+2. Both validation tokens (subdomain + apex) share the single `afdverify`
+   TXT record set via one literal + one `dynamic "record"` block — Azure DNS
+   allows one record set per label with multiple values; two same-name sets
+   are impossible.
+3. Output contract changed: `custom_domain_id` (singular) →
+   `custom_domain_ids` (`compact([this.id, one(apex[*].id)])`); the route now
+   consumes the plural list. Tests pin the new contract.
+4. Apex is triple-gated by default: `deploy_enabled=false` AND
+   `dns_zone_name=""` AND `custom_domain_apex_enabled=false`; dev.tfvars sets
+   `custom_domain_apex_enabled=true` so dev plan reviews exercise the path
+   while remaining inert.

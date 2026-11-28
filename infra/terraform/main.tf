@@ -32,6 +32,7 @@ module "frontdoor" {
   origin_private_link_target_id = one(module.storage[*].storage_account_id)
   dns_zone_name                 = var.dns_zone_name
   custom_domain_subdomain       = var.custom_domain_subdomain
+  custom_domain_apex_enabled    = var.custom_domain_apex_enabled
   tags                          = local.tags
 }
 

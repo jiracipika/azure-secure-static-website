@@ -54,6 +54,12 @@ variable "custom_domain_subdomain" {
   default     = "www"
 }
 
+variable "custom_domain_apex_enabled" {
+  description = "Serve the zone apex too (ALIAS A-record + apex custom domain). Only meaningful with a dns_zone_name whose delegation points at the created Azure DNS zone."
+  type        = bool
+  default     = false
+}
+
 variable "tags" {
   type = map(string)
   default = {

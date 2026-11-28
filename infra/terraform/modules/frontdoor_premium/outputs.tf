@@ -16,6 +16,11 @@ output "custom_domain_fqdn" {
   value       = one(module.custom_domain[*].site_fqdn)
 }
 
+output "custom_domain_apex_fqdn" {
+  description = "Zone apex hostname when apex serving is enabled; null otherwise."
+  value       = one(module.custom_domain[*].apex_fqdn)
+}
+
 output "dns_zone_name_servers" {
   description = "Name servers for delegating dns_zone_name; null unless dns_zone_name is set."
   value       = one(module.custom_domain[*].dns_zone_name_servers)

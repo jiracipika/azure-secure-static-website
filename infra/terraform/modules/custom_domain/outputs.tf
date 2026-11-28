@@ -1,11 +1,19 @@
-output "custom_domain_id" {
-  description = "ID passed to the Front Door route for custom-domain serving."
-  value       = azurerm_cdn_frontdoor_custom_domain.this.id
+output "custom_domain_ids" {
+  description = "All custom-domain IDs (subdomain + optional apex) for the Front Door route."
+  value = compact([
+    azurerm_cdn_frontdoor_custom_domain.this.id,
+    one(azurerm_cdn_frontdoor_custom_domain.apex[*].id),
+  ])
 }
 
 output "site_fqdn" {
-  description = "FQDN of the validated custom hostname record."
+  description = "FQDN of the validated subdomain hostname record."
   value       = azurerm_dns_cname_record.site.fqdn
+}
+
+output "apex_fqdn" {
+  description = "Zone apex FQDN when apex serving is enabled; null otherwise."
+  value       = one(azurerm_dns_a_record.apex[*].fqdn)
 }
 
 output "dns_zone_name_servers" {
@@ -14,6 +22,6 @@ output "dns_zone_name_servers" {
 }
 
 output "validation_token" {
-  description = "TXT token for ownership validation when DNS lives outside Azure DNS."
+  description = "Subdomain TXT token for validation when DNS lives outside Azure DNS."
   value       = azurerm_cdn_frontdoor_custom_domain.this.validation_token
 }

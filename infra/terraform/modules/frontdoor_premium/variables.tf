@@ -70,6 +70,12 @@ variable "custom_domain_subdomain" {
   default     = "www"
 }
 
+variable "custom_domain_apex_enabled" {
+  description = "Also serve the zone apex via ALIAS record + apex custom domain (see modules/custom_domain)."
+  type        = bool
+  default     = false
+}
+
 variable "tags" {
   type    = map(string)
   default = {}

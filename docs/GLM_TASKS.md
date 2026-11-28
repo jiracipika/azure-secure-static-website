@@ -29,12 +29,22 @@
   private-origin upload caveat from docs/ARCHITECTURE.md.
 - [ ] Checkov/tflint CI job (pinned versions) — still deferred, image budget.
 
+## Apex milestone — implemented 2026-11-28 (offline validation green)
+
+- [x] Zone-apex serving: `azurerm_dns_a_record` ALIAS (`target_resource_id`
+  → AFD profile, labeled guess for first-deploy verification) at zone root,
+  plus a gated apex `azurerm_cdn_frontdoor_custom_domain` with managed TLS.
+  Both validation tokens share the single `afdverify` TXT record set.
+  Output contract widened to `custom_domain_ids` (list). Trade-off documented
+  in the module header: apex requires the zone delegated to THIS Azure DNS
+  zone; a root cannot be a CNAME (RFC 1912).
+- [ ] Checkov/tflint CI job (pinned versions) — still deferred, image budget.
+
 ## Next milestone (offline, no approval needed)
 
-- Apex (root-domain) support via `azurerm_dns_a_record` +
-  `target_resource_id` aliasing to the AFD endpoint — `www`-only today;
-  document the trade-off in the module.
 - Add the Checkov/tflint job once image budget allows.
+- Registrar-delegation runbook (docs/): how to point a bought domain at the
+  created zone's name servers, and how apex ALIAS interacts with it.
 
 ## Live deployment (owner approval required first)
 
