@@ -40,11 +40,21 @@
   zone; a root cannot be a CNAME (RFC 1912).
 - [ ] Checkov/tflint CI job (pinned versions) — still deferred, image budget.
 
+## Delegation-runbook milestone — implemented 2026-12-12 (offline validation green)
+
+- [x] docs/DNS_DELEGATION.md: registrar-delegation runbook — save-original-NS
+  rollback anchor, `dns_zone_name_servers` output, NS replacement, TTL
+  patience (up to 48 h), dig verification (NS/SOA/TXT/www/apex), apex-ALIAS
+  interaction, external-provider path via `validation_token`, troubleshooting
+  matrix (delegation first), rollback. Pinned by
+  tests/test_delegation_runbook.py (9 controls). No live DNS operations
+  performed — offline documentation only.
+
 ## Next milestone (offline, no approval needed)
 
+- AFD ruleset for canonical www <-> apex redirect (azurerm_cdn_frontdoor_rule_set
+  with a url_redirect rule) once both domains exist — schema-check offline first.
 - Add the Checkov/tflint job once image budget allows.
-- Registrar-delegation runbook (docs/): how to point a bought domain at the
-  created zone's name servers, and how apex ALIAS interacts with it.
 
 ## Live deployment (owner approval required first)
 

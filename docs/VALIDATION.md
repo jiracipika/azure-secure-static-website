@@ -117,3 +117,20 @@ status: still NOT DEPLOYED; gated by `deploy_enabled=false` AND empty-string
    `dns_zone_name=""` AND `custom_domain_apex_enabled=false`; dev.tfvars sets
    `custom_domain_apex_enabled=true` so dev plan reviews exercise the path
    while remaining inert.
+
+## 2026-12-12T14:05Z — milestone: registrar-delegation runbook (weekly automation run)
+
+Docs-only milestone (docs/DNS_DELEGATION.md + tests). Verified observation:
+no intervening commits between 2026-11-28 (64de50c) and this run — the
+repository was untouched for two weeks; `git fetch` shows HEAD == origin/main
+on all ten portfolio repos.
+
+| Command | Result | Evidence |
+|---|---|---|
+| `python3 -m unittest discover -s tests` | **PASS** | `Ran 75 tests ... OK` (66 before + 9 in `tests/test_delegation_runbook.py`) |
+| `terraform -chdir=infra/terraform fmt -check -recursive` | **PASS** | exit 0 — Terraform untouched this run |
+| `terraform -chdir=infra/terraform init -backend=false -input=false` | **PASS** | no changes needed |
+| `terraform -chdir=infra/terraform validate` | **PASS** | `Success! The configuration is valid.` |
+
+No failures this run (first-pass green). No live DNS operations were
+performed; example dig outputs in the runbook are labeled as typical.
