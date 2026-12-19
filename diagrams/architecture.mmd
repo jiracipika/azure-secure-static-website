@@ -5,6 +5,7 @@ flowchart LR
 
   subgraph Edge["Trust boundary: Azure Front Door Premium"]
     EP[Endpoint + custom domain] --> RT["Route: HTTP 308 to HTTPS,<br/>HttpsOnly forwarding, caching"]
+    RS["Rule set: canonical 301<br/>apex to www (gated)"] --> RT
     WAF["WAF Prevention: DefaultRuleSet 2.1,<br/>BotManager 1.0, deny unsafe methods"] --> EP
   end
 

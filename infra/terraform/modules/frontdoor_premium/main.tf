@@ -59,6 +59,8 @@ resource "azurerm_cdn_frontdoor_route" "this" {
   link_to_default_domain        = true
   # Custom domains (module/custom_domain) attach here once deployed.
   cdn_frontdoor_custom_domain_ids = one(module.custom_domain[*].custom_domain_ids)
+  # Canonical-redirect rule set (module/canonical_redirect) attaches here.
+  cdn_frontdoor_rule_set_ids = one(module.canonical_redirect[*].rule_set_id)
 
   cache {
     query_string_caching_behavior = "IgnoreQueryString"
@@ -86,6 +88,18 @@ module "custom_domain" {
   frontdoor_profile_id    = azurerm_cdn_frontdoor_profile.this.id
   frontdoor_endpoint_fqdn = azurerm_cdn_frontdoor_endpoint.this.host_name
   tags                    = var.tags
+}
+
+# Optional canonical-host redirect (www <-> apex 301). Requires BOTH custom
+# domains to exist. Takes only string inputs — no AFD outputs consumed — so
+# the nesting stays acyclic (same Cycle lesson as above).
+module "canonical_redirect" {
+  count                = var.dns_zone_name != "" && var.custom_domain_apex_enabled && var.canonical_redirect_enabled ? 1 : 0
+  source               = "../canonical_redirect"
+  frontdoor_profile_id = azurerm_cdn_frontdoor_profile.this.id
+  dns_zone_name        = var.dns_zone_name
+  subdomain            = var.custom_domain_subdomain
+  canonical_host       = var.canonical_host
 }
 
 # WAF: managed rule sets + a custom deny for unsafe HTTP methods.

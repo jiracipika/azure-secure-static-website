@@ -50,11 +50,25 @@
   tests/test_delegation_runbook.py (9 controls). No live DNS operations
   performed — offline documentation only.
 
+## Canonical-redirect milestone — implemented 2026-12-19 (offline validation green)
+
+- [x] AFD rule set + rule for the canonical www <-> apex 301 redirect:
+  `azurerm_cdn_frontdoor_rule_set` (bare container per azurerm 4.x) +
+  separate `azurerm_cdn_frontdoor_rule` (host_name_condition on the
+  non-canonical host, url_redirect_action to the canonical one,
+  behavior_on_match Stop, order 1). Attached to the route via
+  `cdn_frontdoor_rule_set_ids`. canonical_host variable (www|apex, default
+  www) with a validation block. String-only module inputs — cannot re-create
+  the 2026-11-21 Cycle (pinned by test). Enums (Moved/HttpsOnly/Equal/Stop)
+  are labeled guesses: not schema-exposed. Quadruple-gated; dev.tfvars
+  enables for plan review. 16 new tests (91 total).
+- [ ] Checkov/tflint CI job (pinned versions) — still deferred, image budget.
+
 ## Next milestone (offline, no approval needed)
 
-- AFD ruleset for canonical www <-> apex redirect (azurerm_cdn_frontdoor_rule_set
-  with a url_redirect rule) once both domains exist — schema-check offline first.
 - Add the Checkov/tflint job once image budget allows.
+- Docs: SEO/canonical-redirect rationale section for the custom-domain path
+  (why 301 "Moved", why one canonical host, search-console effects).
 
 ## Live deployment (owner approval required first)
 

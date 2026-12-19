@@ -76,6 +76,18 @@ variable "custom_domain_apex_enabled" {
   default     = false
 }
 
+variable "canonical_redirect_enabled" {
+  description = "301-redirect the non-canonical custom hostname to the canonical one (needs apex enabled too)."
+  type        = bool
+  default     = false
+}
+
+variable "canonical_host" {
+  description = "Canonical hostname for the redirect: \"www\" or \"apex\"."
+  type        = string
+  default     = "www"
+}
+
 variable "tags" {
   type    = map(string)
   default = {}

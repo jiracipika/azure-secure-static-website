@@ -118,6 +118,54 @@ status: still NOT DEPLOYED; gated by `deploy_enabled=false` AND empty-string
    `custom_domain_apex_enabled=true` so dev plan reviews exercise the path
    while remaining inert.
 
+## 2026-12-19T14:15Z — milestone: canonical www <-> apex redirect (weekly automation run)
+
+| Command | Result | Evidence |
+|---|---|---|
+| `python3 -m unittest discover -s tests` | **PASS** | `Ran 91 tests ... OK` (75 before + 16 in `tests/test_canonical_redirect.py`) |
+| `terraform -chdir=infra/terraform fmt -check -recursive` | **PASS** | exit 0 (`FMT_OK`) |
+| `terraform -chdir=infra/terraform init -backend=false -input=false` | **PASS** | nested `../canonical_redirect` module installed |
+| `terraform -chdir=infra/terraform validate` | **PASS** | `Success! The configuration is valid.` |
+
+### Failure found and fixed during this run (real history)
+
+1. First battery run: 1 of 91 tests failed —
+   `test_rule_is_separate_resource` used a `[^}]*` span between the rule
+   resource header and `cdn_frontdoor_rule_set_id`, but the rule's `name`
+   line carries a `${replace(...)}` interpolation whose closing `}` stopped
+   the negated character class early. Fixed the assertion to a non-greedy
+   DOTALL `.*?` span (the same realigns-whitespace family of lesson, new
+   member: interpolations contain braces).
+
+### Schema facts verified offline (azurerm 4.81.0; /tmp schema dump had been
+cleared between weekly runs — regenerated with `terraform providers
+schema -json`, 3,334,769 bytes)
+
+- `azurerm_cdn_frontdoor_rule_set` is a BARE CONTAINER: attributes are
+  `cdn_frontdoor_profile_id`, `name` only; no nested `rule` block exists.
+- Each rule is a separate `azurerm_cdn_frontdoor_rule` resource:
+  `cdn_frontdoor_rule_set_id`, `name`, `order`, `behavior_on_match`, with
+  `actions` and `conditions` blocks.
+- `url_redirect_action` attributes: `redirect_protocol`, `redirect_type`,
+  `destination_hostname` (REQUIRED), `destination_path`,
+  `destination_fragment`, `query_string`.
+- `host_name_condition` attributes: `match_values` (list of string),
+  `operator`, `negate_condition`, `transforms`.
+- Route attaches rule sets via the `cdn_frontdoor_rule_set_ids` list
+  attribute.
+- **Labeled guesses (enums not schema-exposed — verify at first approved
+  deployment):** `behavior_on_match = "Stop"`, `redirect_type = "Moved"`
+  (301), `redirect_protocol = "HttpsOnly"`, `operator = "Equal"`.
+
+Design notes: the module takes ONLY string inputs (hostnames from variables,
+profile id) — no AFD outputs consumed — so nesting it in frontdoor_premium
+cannot re-create the 2026-11-21 module-graph Cycle; a test pins that the
+nested call references neither `module.custom_domain` nor the endpoint
+resource. Quadruple-gated by default: `deploy_enabled` AND
+`dns_zone_name` AND `custom_domain_apex_enabled` AND
+`canonical_redirect_enabled`; dev.tfvars enables the redirect for plan
+review. Deployment status: still NOT DEPLOYED.
+
 ## 2026-12-12T14:05Z — milestone: registrar-delegation runbook (weekly automation run)
 
 Docs-only milestone (docs/DNS_DELEGATION.md + tests). Verified observation:

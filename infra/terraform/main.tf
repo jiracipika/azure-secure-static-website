@@ -33,6 +33,8 @@ module "frontdoor" {
   dns_zone_name                 = var.dns_zone_name
   custom_domain_subdomain       = var.custom_domain_subdomain
   custom_domain_apex_enabled    = var.custom_domain_apex_enabled
+  canonical_redirect_enabled    = var.canonical_redirect_enabled
+  canonical_host                = var.canonical_host
   tags                          = local.tags
 }
 
